@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 import {
   AdminTab,
   BatchSetting,
@@ -25,10 +27,7 @@ interface AdminPortalProps {
   legacyCustomers: LegacyCustomerRecord[];
   items: ShipmentItem[];
   invoices: InvoiceRecord[];
-  adminSignedIn: boolean;
-  adminEmail: string;
   nextSuggestedId: string;
-  onSetAdminSignedIn: (signedIn: boolean, email?: string) => void;
   onUpdateItem: (itemId: string, patch: Partial<ShipmentItem>) => void;
   onMarkItemUnclaimed: (itemId: string, reason: string) => void;
   onClaimUnclaimedItem: (itemId: string, ownerCustomerId?: string, ownerName?: string) => void;
@@ -55,6 +54,19 @@ interface AdminPortalProps {
   onShowToast: (msg: string) => void;
 }
 
+type AuthStatus = 'checking' | 'signed_out' | 'verifying' | 'authorized';
+
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+      <path
+        fill="#FFFFFF"
+        d="M21.35 11.1H12v2.9h5.35c-.23 1.5-1.74 4.4-5.35 4.4-3.22 0-5.85-2.67-5.85-5.95s2.63-5.95 5.85-5.95c1.83 0 3.06.78 3.76 1.45l2.57-2.48C16.68 3.93 14.55 3 12 3 7.03 3 3 7.03 3 12s4.03 9 9 9c5.2 0 8.65-3.65 8.65-8.8 0-.59-.06-1.04-.15-1.1z"
+      />
+    </svg>
+  );
+}
+
 export function AdminPortal({
   activeTab,
   onChangeTab,
@@ -63,10 +75,7 @@ export function AdminPortal({
   legacyCustomers,
   items,
   invoices,
-  adminSignedIn,
-  adminEmail,
   nextSuggestedId,
-  onSetAdminSignedIn,
   onUpdateItem,
   onMarkItemUnclaimed,
   onClaimUnclaimedItem,
@@ -85,7 +94,138 @@ export function AdminPortal({
   const [selectedBatch, setSelectedBatch] = useState(settings.activeBatch);
   const [trackingFilter, setTrackingFilter] = useState<TrackingFilterPill>('semua');
   const [preselectedInvoiceCustomer, setPreselectedInvoiceCustomer] = useState('');
-  const [loginEmailInput, setLoginEmailInput] = useState(adminEmail);
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [authInitialized, setAuthInitialized] = useState(false);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('checking');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [oauthLoading, setOauthLoading] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+
+  // Sync auth state strictly from Supabase session (getSession + onAuthStateChange)
+  useEffect(() => {
+    let active = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const oauthErr = params.get('error_description') || params.get('error');
+    if (oauthErr) {
+      setAuthError('Gagal masuk dengan Google. Silakan coba lagi.');
+      window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    }
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setSession(null);
+        } else {
+          setSession(data.session ?? null);
+        }
+        setAuthInitialized(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSession(null);
+        setAuthInitialized(true);
+      });
+
+    // Keep callback synchronous to avoid Supabase auth lock deadlocks during token refresh
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession ?? null);
+      setAuthInitialized(true);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Verify admin role server-side via supabase.rpc('is_admin') whenever session changes
+  useEffect(() => {
+    if (!authInitialized) {
+      setAuthStatus('checking');
+      return;
+    }
+
+    if (!session) {
+      setAuthStatus('signed_out');
+      return;
+    }
+
+    let cancelled = false;
+    setAuthStatus('verifying');
+
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc('is_admin');
+        if (cancelled) return;
+
+        if (error || data !== true) {
+          await supabase.auth.signOut();
+          if (cancelled) return;
+          setSession(null);
+          setAuthError('Email ini bukan admin');
+          setAuthStatus('signed_out');
+          return;
+        }
+
+        setAuthError(null);
+        setAuthStatus('authorized');
+        // Clean PKCE callback code query param after session exchange finishes
+        if (window.location.search.includes('code=')) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        }
+      } catch {
+        if (cancelled) return;
+        await supabase.auth.signOut();
+        if (cancelled) return;
+        setSession(null);
+        setAuthError('Email ini bukan admin');
+        setAuthStatus('signed_out');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authInitialized, session?.user?.id]);
+
+  const handleGoogleLogin = async () => {
+    setAuthError(null);
+    setOauthLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/admin',
+        },
+      });
+      if (error) {
+        setAuthError('Tidak dapat membuka login Google. Silakan coba lagi.');
+        setOauthLoading(false);
+      }
+    } catch {
+      setAuthError('Tidak dapat membuka login Google. Silakan coba lagi.');
+      setOauthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setLogoutLoading(true);
+    try {
+      await supabase.auth.signOut();
+      setSession(null);
+      setAuthError(null);
+      setAuthStatus('signed_out');
+    } finally {
+      setLogoutLoading(false);
+    }
+  };
 
   const unclaimedCount = useMemo(() => items.filter((i) => i.isUnclaimed).length, [items]);
 
@@ -109,6 +249,8 @@ export function AdminPortal({
     onShowToast(`Data ${sectionName} berhasil dimuat ulang.`);
   };
 
+  const isAuthorized = authStatus === 'authorized' && !!session;
+
   return (
     <div className="min-h-screen bg-admin-blush pb-16">
       <div className="max-w-[960px] mx-auto px-4 sm:px-6 pt-5 space-y-4">
@@ -127,7 +269,7 @@ export function AdminPortal({
               <br />
               Silakan masuk menggunakan akun Google.
             </p>
-            {adminSignedIn && (
+            {isAuthorized && (
               <p className="text-[13px] font-medium text-[#526071] pt-1">
                 Akses admin berhasil diverifikasi.
               </p>
@@ -135,26 +277,44 @@ export function AdminPortal({
           </div>
         </header>
 
-        {!adminSignedIn ? (
+        {authStatus === 'checking' || authStatus === 'verifying' ? (
+          <section className="card-admin p-8 max-w-md mx-auto text-center space-y-3">
+            <div
+              className="w-7 h-7 mx-auto rounded-full border-2 border-[#FCEAF0] border-t-[#E80F7D] animate-spin"
+              aria-hidden="true"
+            />
+            <p className="text-[14px] font-semibold text-[#1B3B73]">
+              {authStatus === 'verifying'
+                ? 'Memverifikasi akses admin...'
+                : 'Memeriksa sesi login...'}
+            </p>
+          </section>
+        ) : !isAuthorized ? (
           <section className="card-admin p-7 max-w-md mx-auto text-center space-y-4">
             <h2 className="font-display text-[20px] font-bold text-[#1B3B73]">Masuk Admin IKIGAI</h2>
             <p className="text-[13.5px] text-[#64748B]">
-              Masukkan email admin terdaftar untuk membuka Ringkasan, Tracking, Invoice, dan Pengaturan.
+              Masuk dengan akun Google admin terdaftar untuk membuka Ringkasan, Tracking, Invoice, dan Pengaturan.
             </p>
-            <input
-              type="email"
-              value={loginEmailInput}
-              onChange={(e) => setLoginEmailInput(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[#EBCAD6] px-4 text-[14px] text-[#1B3B73]"
-              placeholder="ikigaistore0@gmail.com"
-            />
+
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-[#FEE4E2] border border-[#FECDCA] px-4 py-3 text-[13.5px] font-semibold text-[#B42318]"
+              >
+                {authError}
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => onSetAdminSignedIn(true, loginEmailInput.trim() || 'ikigaistore0@gmail.com')}
-              className="w-full h-12 rounded-2xl text-[14.5px] font-bold btn-pink-primary"
+              onClick={handleGoogleLogin}
+              disabled={oauthLoading}
+              className="w-full h-12 rounded-2xl text-[14.5px] font-bold btn-pink-primary inline-flex items-center justify-center gap-2.5 disabled:opacity-65"
             >
-              Masuk dengan Akun Admin
+              <GoogleMark />
+              <span>{oauthLoading ? 'Mengalihkan ke Google...' : 'Masuk dengan Google'}</span>
             </button>
+
             <div className="pt-1">
               <a
                 href="#/"
@@ -176,7 +336,9 @@ export function AdminPortal({
                 <div className="text-[14px] font-extrabold uppercase tracking-wide text-[#1B3B73]">
                   AKUN ADMIN
                 </div>
-                <div className="text-[14px] text-[#64748B] truncate mt-0.5">{adminEmail}</div>
+                <div className="text-[14px] text-[#64748B] truncate mt-0.5">
+                  {session.user.email}
+                </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <a
@@ -191,10 +353,11 @@ export function AdminPortal({
                 </a>
                 <button
                   type="button"
-                  onClick={() => onSetAdminSignedIn(false)}
-                  className="h-10 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] transition-colors whitespace-nowrap"
+                  onClick={handleLogout}
+                  disabled={logoutLoading}
+                  className="h-10 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] transition-colors whitespace-nowrap disabled:opacity-60"
                 >
-                  Logout
+                  {logoutLoading ? 'Keluar...' : 'Logout'}
                 </button>
               </div>
             </section>

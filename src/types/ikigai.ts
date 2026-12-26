@@ -104,6 +104,4 @@ export interface IkigaiState {
   legacyCustomers: LegacyCustomerRecord[];
   items: ShipmentItem[];
   invoices: InvoiceRecord[];
-  adminSignedIn: boolean;
-  adminEmail: string;
 }

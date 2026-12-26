@@ -17,9 +17,17 @@ function loadInitialState(): IkigaiState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STATE;
-    const parsed = JSON.parse(raw) as IkigaiState;
+    const parsed = JSON.parse(raw) as Partial<IkigaiState>;
     if (!parsed.settings || !Array.isArray(parsed.items)) return INITIAL_STATE;
-    return parsed;
+    return {
+      settings: parsed.settings,
+      customers: Array.isArray(parsed.customers) ? parsed.customers : INITIAL_STATE.customers,
+      legacyCustomers: Array.isArray(parsed.legacyCustomers)
+        ? parsed.legacyCustomers
+        : INITIAL_STATE.legacyCustomers,
+      items: parsed.items,
+      invoices: Array.isArray(parsed.invoices) ? parsed.invoices : INITIAL_STATE.invoices,
+    };
   } catch {
     return INITIAL_STATE;
   }
@@ -323,14 +331,6 @@ export function useIkigaiStore() {
     }));
   };
 
-  const setAdminSignedIn = (signedIn: boolean, email?: string) => {
-    setState((prev) => ({
-      ...prev,
-      adminSignedIn: signedIn,
-      adminEmail: email || prev.adminEmail,
-    }));
-  };
-
   const resetAllData = () => {
     setState(INITIAL_STATE);
     localStorage.removeItem(STORAGE_KEY);
@@ -404,7 +404,6 @@ export function useIkigaiStore() {
     assignLegacyCustomerId,
     linkLegacyCustomerId,
     saveSettings,
-    setAdminSignedIn,
     resetAllData,
     importTrackingItems,
     importInvoices,

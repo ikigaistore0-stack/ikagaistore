@@ -29,7 +29,6 @@ export default function App() {
     assignLegacyCustomerId,
     linkLegacyCustomerId,
     saveSettings,
-    setAdminSignedIn,
     importTrackingItems,
     importInvoices,
     importCustomers,
@@ -61,9 +60,12 @@ export default function App() {
   }, [portalMode]);
 
   const navigatePortal = (mode: PortalMode) => {
-    const nextHash = mode === 'admin' ? '#/admin' : '#/';
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+    if (mode === 'admin') {
+      if (window.location.pathname !== '/admin') {
+        window.history.pushState(null, '', '/admin');
+      }
+    } else if (window.location.pathname !== '/' || window.location.hash !== '') {
+      window.history.pushState(null, '', '/');
     }
     setPortalMode(mode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -116,10 +118,7 @@ export default function App() {
             legacyCustomers={state.legacyCustomers}
             items={state.items}
             invoices={state.invoices}
-            adminSignedIn={state.adminSignedIn}
-            adminEmail={state.adminEmail}
             nextSuggestedId={getNextLegacyId()}
-            onSetAdminSignedIn={setAdminSignedIn}
             onUpdateItem={(itemId, patch) => {
               updateItem(itemId, patch);
               showToast('Status barang diperbarui.');

@@ -26,8 +26,6 @@ export const TERMS_AND_CONDITIONS: string[] = [
 ];
 
 export const INITIAL_STATE: IkigaiState = {
-  adminSignedIn: true,
-  adminEmail: 'ikigaistore0@gmail.com',
   settings: {
     activeBatch: 25,
     etaIna: '3 Jan 2027',
