@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Flag, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Download, Flag, X } from 'lucide-react';
+import { exportTrackingCsv } from '../../utils/csv';
 import {
   InvoiceRecord,
   ShipmentItem,
@@ -137,13 +138,26 @@ export function AdminTrackingTab({
           </h2>
         </div>
 
-        <div>
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onRefresh}
             className="h-11 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] transition-colors whitespace-nowrap"
           >
             Refresh Data Tracking
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportTrackingCsv(
+                items.filter((i) => !i.isUnclaimed && i.batch === selectedBatch),
+                `ikigai-tracking-batch-${selectedBatch}`
+              )
+            }
+            className="h-11 px-4 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 text-[#E80F7D]" />
+            Export CSV
           </button>
         </div>
 

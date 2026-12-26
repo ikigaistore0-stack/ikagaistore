@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, Download, X } from 'lucide-react';
 import { formatRupiah } from '../../data/seed';
+import { exportInvoicesCsv } from '../../utils/csv';
 import { BatchSetting, InvoiceRecord, InvoiceStatus, ShipmentItem } from '../../types/ikigai';
 import { PinkSparkle } from '../Icons';
 
@@ -345,13 +346,23 @@ export function AdminInvoiceTab({
 
         {/* Search & Filter */}
         <div className="space-y-3 pt-1">
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="h-10 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D]"
-          >
-            Muat ulang
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="h-10 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D]"
+            >
+              Muat ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => exportInvoicesCsv(filteredInvoices)}
+              className="h-10 px-4 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Download className="w-4 h-4 text-[#E80F7D]" />
+              Export CSV
+            </button>
+          </div>
 
           <input
             type="text"

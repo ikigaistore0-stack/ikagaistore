@@ -336,6 +336,52 @@ export function useIkigaiStore() {
     localStorage.removeItem(STORAGE_KEY);
   };
 
+  const importTrackingItems = (incoming: ShipmentItem[], mode: 'merge' | 'replace') => {
+    setState((prev) => {
+      if (mode === 'replace') {
+        return { ...prev, items: incoming };
+      }
+      const map = new Map<string, ShipmentItem>();
+      prev.items.forEach((item) => map.set(item.id, item));
+      incoming.forEach((item) => {
+        const existing = map.get(item.id);
+        map.set(item.id, existing ? { ...existing, ...item } : item);
+      });
+      return { ...prev, items: Array.from(map.values()) };
+    });
+  };
+
+  const importInvoices = (incoming: InvoiceRecord[], mode: 'merge' | 'replace') => {
+    setState((prev) => {
+      if (mode === 'replace') {
+        return { ...prev, invoices: incoming };
+      }
+      const map = new Map<string, InvoiceRecord>();
+      prev.invoices.forEach((inv) => map.set(inv.id, inv));
+      incoming.forEach((inv) => {
+        const existing = map.get(inv.id);
+        map.set(inv.id, existing ? { ...existing, ...inv } : inv);
+      });
+      return { ...prev, invoices: Array.from(map.values()) };
+    });
+  };
+
+  const importCustomers = (incoming: CustomerRecord[], mode: 'merge' | 'replace') => {
+    setState((prev) => {
+      if (mode === 'replace') {
+        return { ...prev, customers: incoming };
+      }
+      const map = new Map<string, CustomerRecord>();
+      prev.customers.forEach((c) => map.set(c.id.toUpperCase(), c));
+      incoming.forEach((c) => {
+        const key = c.id.toUpperCase();
+        const existing = map.get(key);
+        map.set(key, existing ? { ...existing, ...c } : c);
+      });
+      return { ...prev, customers: Array.from(map.values()) };
+    });
+  };
+
   const getNextLegacyId = (): string => {
     const existing = state.customers
       .map((c) => c.id.match(/^IKG(\d+)$/))
@@ -360,6 +406,9 @@ export function useIkigaiStore() {
     saveSettings,
     setAdminSignedIn,
     resetAllData,
+    importTrackingItems,
+    importInvoices,
+    importCustomers,
     getNextLegacyId,
   };
 }

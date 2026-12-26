@@ -48,6 +48,9 @@ interface AdminPortalProps {
   onAssignLegacyId: (legacyId: string, newId: string) => void;
   onLinkLegacyId: (legacyId: string, existingCustomerId: string) => void;
   onSaveSettings: (patch: Partial<BatchSetting>) => void;
+  onImportTracking: (items: ShipmentItem[], mode: 'merge' | 'replace') => void;
+  onImportInvoices: (invoices: InvoiceRecord[], mode: 'merge' | 'replace') => void;
+  onImportCustomers: (customers: CustomerRecord[], mode: 'merge' | 'replace') => void;
   onSwitchToCustomer: () => void;
   onShowToast: (msg: string) => void;
 }
@@ -73,6 +76,9 @@ export function AdminPortal({
   onAssignLegacyId,
   onLinkLegacyId,
   onSaveSettings,
+  onImportTracking,
+  onImportInvoices,
+  onImportCustomers,
   onSwitchToCustomer,
   onShowToast,
 }: AdminPortalProps) {
@@ -294,7 +300,17 @@ export function AdminPortal({
               )}
 
               {activeTab === 'pengaturan' && (
-                <AdminPengaturanTab settings={settings} onSaveSettings={onSaveSettings} />
+                <AdminPengaturanTab
+                  settings={settings}
+                  items={items}
+                  invoices={invoices}
+                  customers={customers}
+                  onSaveSettings={onSaveSettings}
+                  onImportTracking={onImportTracking}
+                  onImportInvoices={onImportInvoices}
+                  onImportCustomers={onImportCustomers}
+                  onNotify={onShowToast}
+                />
               )}
             </main>
           </>

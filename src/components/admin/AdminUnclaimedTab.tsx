@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
+import { exportTrackingCsv } from '../../utils/csv';
 import { CustomerRecord, ShipmentItem } from '../../types/ikigai';
 import { PinkSparkle } from '../Icons';
 
@@ -59,11 +60,21 @@ export function AdminUnclaimedTab({
     <div className="space-y-5">
       {/* Header & Filter Card */}
       <section className="card-admin p-5 sm:p-7 space-y-4">
-        <div className="flex items-center gap-2">
-          <PinkSparkle className="w-4 h-4" />
-          <h2 className="font-display text-[19px] font-bold tracking-tight text-[#1B3B73] uppercase">
-            BARANG UNCLAIMED
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <PinkSparkle className="w-4 h-4" />
+            <h2 className="font-display text-[19px] font-bold tracking-tight text-[#1B3B73] uppercase">
+              BARANG UNCLAIMED
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => exportTrackingCsv(filtered, 'ikigai-unclaimed')}
+            className="h-9 px-4 rounded-2xl border border-[#F0D5DF] bg-white text-[12.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[#E80F7D]" />
+            Export CSV
+          </button>
         </div>
 
         <p className="text-[13.5px] text-[#64748B] leading-relaxed">

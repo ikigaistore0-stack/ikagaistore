@@ -30,6 +30,9 @@ export default function App() {
     linkLegacyCustomerId,
     saveSettings,
     setAdminSignedIn,
+    importTrackingItems,
+    importInvoices,
+    importCustomers,
     getNextLegacyId,
   } = useIkigaiStore();
 
@@ -144,6 +147,9 @@ export default function App() {
               saveSettings(patch);
               showToast('Pengaturan batch berhasil disimpan.');
             }}
+            onImportTracking={importTrackingItems}
+            onImportInvoices={importInvoices}
+            onImportCustomers={importCustomers}
             onSwitchToCustomer={() => navigatePortal('customer')}
             onShowToast={showToast}
           />

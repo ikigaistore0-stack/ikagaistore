@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, Download, X } from 'lucide-react';
+import { exportCustomersCsv } from '../../utils/csv';
 import { CustomerRecord, LegacyCustomerRecord } from '../../types/ikigai';
 import { PinkSparkle } from '../Icons';
 
@@ -77,6 +78,14 @@ export function AdminCustomerTab({
             className="h-11 px-5 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] whitespace-nowrap"
           >
             Muat ulang
+          </button>
+          <button
+            type="button"
+            onClick={() => exportCustomersCsv(customers)}
+            className="h-11 px-4 rounded-2xl border border-[#F0D5DF] bg-white text-[13.5px] font-bold text-[#1B3B73] hover:border-[#E80F7D] inline-flex items-center gap-2 whitespace-nowrap"
+          >
+            <Download className="w-4 h-4 text-[#E80F7D]" />
+            Export CSV
           </button>
           <input
             type="text"

@@ -1,14 +1,32 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { BatchSetting } from '../../types/ikigai';
+import { BatchSetting, CustomerRecord, InvoiceRecord, ShipmentItem } from '../../types/ikigai';
 import { PinkSparkle } from '../Icons';
+import { AdminCsvPanel } from './AdminCsvPanel';
 
 interface AdminPengaturanTabProps {
   settings: BatchSetting;
+  items: ShipmentItem[];
+  invoices: InvoiceRecord[];
+  customers: CustomerRecord[];
   onSaveSettings: (patch: Partial<BatchSetting>) => void;
+  onImportTracking: (items: ShipmentItem[], mode: 'merge' | 'replace') => void;
+  onImportInvoices: (invoices: InvoiceRecord[], mode: 'merge' | 'replace') => void;
+  onImportCustomers: (customers: CustomerRecord[], mode: 'merge' | 'replace') => void;
+  onNotify: (msg: string) => void;
 }
 
-export function AdminPengaturanTab({ settings, onSaveSettings }: AdminPengaturanTabProps) {
+export function AdminPengaturanTab({
+  settings,
+  items,
+  invoices,
+  customers,
+  onSaveSettings,
+  onImportTracking,
+  onImportInvoices,
+  onImportCustomers,
+  onNotify,
+}: AdminPengaturanTabProps) {
   const [activeBatch, setActiveBatch] = useState(String(settings.activeBatch));
   const [etaIna, setEtaIna] = useState(settings.etaIna);
   const [startShipping, setStartShipping] = useState(settings.startShipping);
@@ -183,6 +201,18 @@ export function AdminPengaturanTab({ settings, onSaveSettings }: AdminPengaturan
           )}
         </div>
       </form>
+
+      {/* Export & Import Data CSV */}
+      <AdminCsvPanel
+        activeBatch={settings.activeBatch}
+        items={items}
+        invoices={invoices}
+        customers={customers}
+        onImportTracking={onImportTracking}
+        onImportInvoices={onImportInvoices}
+        onImportCustomers={onImportCustomers}
+        onNotify={onNotify}
+      />
 
       {/* Tes Koneksi Spreadsheet */}
       <section className="card-admin p-5 sm:p-7 space-y-4">
