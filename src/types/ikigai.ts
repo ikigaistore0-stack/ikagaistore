@@ -43,6 +43,12 @@ export interface LegacyCustomerRecord {
   contact: string;
 }
 
+export interface ProofPhoto {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
+
 export interface ShipmentItem {
   id: string;
   batch: number;
@@ -54,6 +60,7 @@ export interface ShipmentItem {
   resi: string;
   date: string; // DD/MM/YYYY
   isoDate: string; // YYYY-MM-DD for range filtering
+  shipDate?: string; // Tanggal kirim barang (DD/MM/YYYY)
   arrivedWhThai: boolean;
   arrivedIndo: boolean;
   packingChecked: boolean;
@@ -70,6 +77,7 @@ export interface ShipmentItem {
   photoLabel?: string;
   proofLinkLabel?: string;
   proofLinkUrl?: string;
+  proofPhotos?: ProofPhoto[];
 }
 
 export interface InvoiceRecord {

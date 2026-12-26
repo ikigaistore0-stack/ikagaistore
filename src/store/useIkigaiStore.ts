@@ -6,6 +6,7 @@ import {
   IkigaiState,
   InvoiceRecord,
   InvoiceStatus,
+  ProofPhoto,
   ServiceType,
   ShipmentItem,
 } from '../types/ikigai';
@@ -35,6 +36,12 @@ function getTodayFormatted(): { display: string; iso: string; prettyId: string }
     iso: `${yyyy}-${mm}-${dd}`,
     prettyId: `${now.getDate()} ${months[now.getMonth()]} ${yyyy}`,
   };
+}
+
+function formatIsoToDisplay(iso?: string): string | undefined {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
 }
 
 function addDaysFormatted(days: number): string {
@@ -98,18 +105,22 @@ export function useIkigaiStore() {
     service: ServiceType;
     customerId: string;
     username?: string;
+    shipDate?: string; // YYYY-MM-DD
     itemName: string;
     qty: string;
     resi: string;
     notes?: string;
+    proofPhotos?: ProofPhoto[];
     batch?: number;
   }): ShipmentItem => {
     const today = getTodayFormatted();
+    const shipDisplay = formatIsoToDisplay(payload.shipDate) || today.display;
     const existingCustomer = state.customers.find(
       (c) => c.id.toUpperCase() === payload.customerId.trim().toUpperCase()
     );
+    const photos = payload.proofPhotos && payload.proofPhotos.length > 0 ? payload.proofPhotos : undefined;
     const newItem: ShipmentItem = {
-      id: `itm-${Date.now()}`,
+      id: `itm-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       batch: payload.batch ?? state.settings.activeBatch,
       service: payload.service,
       customerId: payload.customerId.trim().toUpperCase(),
@@ -117,14 +128,18 @@ export function useIkigaiStore() {
       itemName: payload.itemName.trim(),
       qty: payload.qty.trim() || '1',
       resi: payload.resi.trim() || '-',
-      date: today.display,
-      isoDate: today.iso,
+      date: shipDisplay,
+      isoDate: payload.shipDate || today.iso,
+      shipDate: shipDisplay,
       arrivedWhThai: false,
       arrivedIndo: false,
       packingChecked: false,
       siapShipping: false,
       isUnclaimed: false,
       notes: payload.notes?.trim() || undefined,
+      photoUrl: photos?.[0]?.dataUrl,
+      proofPhotos: photos,
+      proofLinkLabel: photos ? `${photos.length} Foto Bukti Upload` : undefined,
     };
     setState((prev) => ({
       ...prev,

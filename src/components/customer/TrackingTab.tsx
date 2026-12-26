@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, CheckCircle2, Clock, PackageCheck, Search, Truck } from 'lucide-react';
+import { Check, CheckCircle2, Clock, PackageCheck, Search, Truck, X } from 'lucide-react';
 import { formatRupiah } from '../../data/seed';
 import { CustomerTab, InvoiceRecord, ServiceType, ShipmentItem } from '../../types/ikigai';
 import { ItemThumb, PinkSparkle } from '../Icons';
@@ -18,6 +18,7 @@ export function TrackingTab({ items, invoices, onNavigateTab }: TrackingTabProps
   const [serviceFilter, setServiceFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [page, setPage] = useState(1);
+  const [zoomPhoto, setZoomPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   const availableBatches = useMemo(
     () => Array.from(new Set(items.filter((i) => !i.isUnclaimed).map((i) => i.batch))).sort((a, b) => b - a),
@@ -243,11 +244,11 @@ export function TrackingTab({ items, invoices, onNavigateTab }: TrackingTabProps
                       <div className="flex flex-wrap items-center gap-2">
                         <span>Qty: {item.qty}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">Tanggal: {item.date}</span>
+                        <span className="tabular-nums">Tgl kirim: {item.shipDate || item.date}</span>
                         {item.notes && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[#475569]">{item.notes}</span>
+                            <span className="text-[#475569]">Note: {item.notes}</span>
                           </>
                         )}
                       </div>
@@ -265,11 +266,55 @@ export function TrackingTab({ items, invoices, onNavigateTab }: TrackingTabProps
                         </span>
                       )}
                     </div>
+
+                    {item.proofPhotos && item.proofPhotos.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-[11.5px] font-semibold text-[#94A3B8]">Foto &amp; Bukti:</span>
+                        {item.proofPhotos.map((ph) => (
+                          <button
+                            key={ph.id}
+                            type="button"
+                            onClick={() => setZoomPhoto({ src: ph.dataUrl, alt: ph.name })}
+                            className="w-11 h-11 rounded-lg overflow-hidden border border-[#EBCAD6] hover:border-[#E80F7D] transition-colors shrink-0"
+                            title={ph.name}
+                          >
+                            <img src={ph.dataUrl} alt={ph.name} className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </article>
             );
           })}
+        </div>
+      )}
+
+      {zoomPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setZoomPhoto(null)}
+        >
+          <div
+            className="relative max-w-lg w-full bg-white rounded-3xl p-3 space-y-2 animate-modal-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomPhoto(null)}
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/95 text-[#1B3B73] shadow flex items-center justify-center"
+              aria-label="Tutup foto"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={zoomPhoto.src}
+              alt={zoomPhoto.alt}
+              className="w-full max-h-[75vh] object-contain rounded-2xl bg-[#FAF7F8]"
+            />
+            <p className="text-[12.5px] text-center text-[#64748B] truncate px-2">{zoomPhoto.alt}</p>
+          </div>
         </div>
       )}
 

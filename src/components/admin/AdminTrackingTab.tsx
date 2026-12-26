@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Flag } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Flag, X } from 'lucide-react';
 import {
   InvoiceRecord,
   ShipmentItem,
@@ -59,6 +59,7 @@ export function AdminTrackingTab({
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [unclaimedTarget, setUnclaimedTarget] = useState<ShipmentItem | null>(null);
   const [unclaimedReason, setUnclaimedReason] = useState('');
+  const [previewPhoto, setPreviewPhoto] = useState<{ src: string; alt: string } | null>(null);
 
   const groups = useMemo<CustomerGroup[]>(() => {
     const batchItems = items.filter((i) => !i.isUnclaimed && i.batch === selectedBatch);
@@ -278,15 +279,37 @@ export function AdminTrackingTab({
                                     key={item.id}
                                     className="rounded-2xl bg-white border border-[#F0DFE6] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                                   >
-                                    <div className="min-w-0">
+                                    <div className="min-w-0 space-y-1">
                                       <div className="font-semibold text-[#1B3B73] text-[14px]">
                                         {item.itemName}
                                       </div>
-                                      <div className="text-[12px] text-[#64748B] mt-0.5 font-mono tabular-nums">
-                                        {item.service} · Qty {item.qty} · Resi: {item.resi} · {item.date}
+                                      <div className="text-[12px] text-[#64748B] font-mono tabular-nums">
+                                        {item.service} · Qty {item.qty} · Resi: {item.resi} · Tgl kirim:{' '}
+                                        {item.shipDate || item.date}
                                       </div>
                                       {item.notes && (
-                                        <div className="text-[12px] text-[#475569] mt-1">{item.notes}</div>
+                                        <div className="text-[12px] text-[#475569]">Note: {item.notes}</div>
+                                      )}
+                                      {item.proofPhotos && item.proofPhotos.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                          {item.proofPhotos.map((ph) => (
+                                            <button
+                                              key={ph.id}
+                                              type="button"
+                                              onClick={() =>
+                                                setPreviewPhoto({ src: ph.dataUrl, alt: ph.name })
+                                              }
+                                              className="w-10 h-10 rounded-lg overflow-hidden border border-[#EBCAD6] hover:border-[#E80F7D] shrink-0"
+                                              title={ph.name}
+                                            >
+                                              <img
+                                                src={ph.dataUrl}
+                                                alt={ph.name}
+                                                className="w-full h-full object-cover"
+                                              />
+                                            </button>
+                                          ))}
+                                        </div>
                                       )}
                                     </div>
 
@@ -399,6 +422,34 @@ export function AdminTrackingTab({
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Photo Preview Modal */}
+      {previewPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setPreviewPhoto(null)}
+        >
+          <div
+            className="relative max-w-lg w-full bg-white rounded-3xl p-3 space-y-2 animate-modal-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewPhoto(null)}
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/95 text-[#1B3B73] shadow flex items-center justify-center"
+              aria-label="Tutup foto"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <img
+              src={previewPhoto.src}
+              alt={previewPhoto.alt}
+              className="w-full max-h-[75vh] object-contain rounded-2xl bg-[#FAF7F8]"
+            />
+            <p className="text-[12.5px] text-center text-[#64748B] truncate px-2">{previewPhoto.alt}</p>
+          </div>
         </div>
       )}
     </div>

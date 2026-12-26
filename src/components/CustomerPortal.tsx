@@ -1,4 +1,4 @@
-import { CustomerRecord, CustomerTab, InvoiceRecord, ServiceType, ShipmentItem } from '../types/ikigai';
+import { CustomerRecord, CustomerTab, InvoiceRecord, ProofPhoto, ServiceType, ShipmentItem } from '../types/ikigai';
 import { GoldSparkle, IkigaiLogo } from './Icons';
 import { DaftarIdTab } from './customer/DaftarIdTab';
 import { SubmitFormTab } from './customer/SubmitFormTab';
@@ -21,10 +21,12 @@ interface CustomerPortalProps {
     service: ServiceType;
     customerId: string;
     username?: string;
+    shipDate?: string;
     itemName: string;
     qty: string;
     resi: string;
     notes?: string;
+    proofPhotos?: ProofPhoto[];
     batch?: number;
   }) => ShipmentItem;
   onClaimRequest: (itemId: string, name: string, contact: string) => void;

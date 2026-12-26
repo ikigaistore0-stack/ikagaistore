@@ -232,7 +232,25 @@ export function AdminUnclaimedTab({
                               <div className="pt-2 text-[11.5px] font-bold uppercase tracking-wide text-[#94A3B8]">
                                 FOTO &amp; BUKTI CUSTOMER
                               </div>
-                              {item.proofLinkLabel ? (
+                              {item.proofPhotos && item.proofPhotos.length > 0 ? (
+                                <div className="flex flex-wrap gap-2 pt-1">
+                                  {item.proofPhotos.map((ph) => (
+                                    <button
+                                      key={ph.id}
+                                      type="button"
+                                      onClick={() => setPreviewPhotoUrl(ph.dataUrl)}
+                                      className="w-16 h-16 rounded-xl overflow-hidden border border-[#EBCAD6] hover:border-[#E80F7D] shrink-0"
+                                      title={ph.name}
+                                    >
+                                      <img
+                                        src={ph.dataUrl}
+                                        alt={ph.name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : item.proofLinkLabel ? (
                                 <button
                                   type="button"
                                   onClick={() =>
