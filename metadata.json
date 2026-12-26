@@ -1,0 +1,6 @@
+{
+  "name": "IKIGAI Portal",
+  "description": "Customer tracking, unclaimed items, registration, order submission, and internal admin management portal for IKIGAI jastip BKK–INA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
